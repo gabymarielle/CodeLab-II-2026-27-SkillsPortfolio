@@ -1,22 +1,25 @@
 from tkinter import *
+import os
 import json
 
-# Opens the json file
-with open("studentMarks.json", "r") as file:
+jsonfile = os.path.dirname(os.path.abspath(__file__))
+
+# opens the json file
+with open(f"{jsonfile}/studentMarks.json", "r") as file:
     records = json.load(file)
     file.close()
 
-# Function where new data gets added or removed in the json file
+# function where new data gets added or removed in the json file
 def save():
     with open("studentMarks.json", "w") as file:
         json.dump(records, file, indent=4)
 
-# Gets the data in the file and calculates it all together to get the percentage of the combined scores of the students
+# gets the data in the file and calculates it all together to get the percentage of the combined scores of the students
 def get_percentage(data):
     marks = sum(data["classwork"]) + data["exam"]
     return marks / 160 * 100
 
-# If statement to decide what grade a student gets depending on their percentage
+# if statement to decide what grade a student gets depending on their percentage
 def get_grade(percentage):
     if percentage >= 70:
         return "A"
@@ -29,13 +32,14 @@ def get_grade(percentage):
     else:
         return "F"
 
+# clears output box and shows new text
 def show_text(text):
     view_all_output.config(state=NORMAL)
     view_all_output.delete("1.0", END)
     view_all_output.insert(END, text)
     view_all_output.config(state=DISABLED)
 
-# A function to easily print out student data and easier to put in every function 
+# a function to easily print out student data and easier to put in every function 
 def student_text(data):
     coursework = sum(data["classwork"])
     percentage = get_percentage(data)
@@ -47,11 +51,13 @@ def student_text(data):
     text = text + "Student Grade: " + get_grade(percentage) + "\n"
     return text
 
+# hides other frames so only one shows at a time
 def hide():
     search_frame.place_forget()
     sort_frame.place_forget()
     form_frame.place_forget()
 
+# shows every student plus the total number of students and the class average
 def all_records():
     hide()
     all_data = ""
@@ -65,6 +71,7 @@ def all_records():
     all_data = all_data + "AVERAGE PERCENTAGE OF THIS CLASS: " + str(round(avg_percentage / len(records), 1)) + "%\n"
     show_text(all_data)
 
+# shows the search bar so the user can look up students
 def individual_records():
     hide()
     search_frame.place(x=0, y=5)
@@ -72,6 +79,7 @@ def individual_records():
     search_entry.delete(0, END)
     show_text("")
 
+# searches for the student number in the file and shows the student's details
 def search():
     enter_num = search_entry.get().strip()
     text = "Student not found.."
@@ -80,6 +88,7 @@ def search():
             text = student_text(data)
     show_text(text)
 
+# finds the student with the highest percentage
 def view_highest():
     hide()
     highest = records[0]
@@ -88,6 +97,7 @@ def view_highest():
             highest = data
     show_text("STUDENT WITH HIGHEST MARK:\n\n" + student_text(highest)) 
 
+# finds the student with the lowest percentage
 def view_lowest():
     hide()
     lowest = records[0]
@@ -96,11 +106,13 @@ def view_lowest():
             lowest = data
     show_text("STUDENT WITH LOWEST MARK:\n\n" + student_text(lowest)) 
 
+# shows the ascending and descending buttons
 def sort():
     hide()
     sort_frame.place(x=0, y=5)
     show_text("")
 
+# sorts students from lowest to highest percentage
 def sort_ascending():
     students = records.copy()
     students.sort(key=get_percentage)
@@ -109,6 +121,7 @@ def sort_ascending():
         text = text + student_text(data) + "\n"
     show_text(text)
 
+# sorts students from highest to lowest percentage
 def sort_descending():
     students = records.copy()
     students.sort(key=get_percentage, reverse=True)
@@ -117,16 +130,19 @@ def sort_descending():
         text = text + student_text(data) + "\n"
     show_text(text)
 
+# returns the student with the matching ID or none if it can't find one 
 def find(id):
     for data in records:
         if str(data["id"]) == id:
             return data
 
+# shows the form used for add, delete, and update
 def show_form(count, text, command):
     hide()
     show_text("")
     form_frame.place(x=0, y=0)
 
+    # show the first labels and entry boxes and hides the rest
     for i in range(4):
         entries[i].delete(0, END)
         if i < count:
@@ -141,7 +157,9 @@ def show_form(count, text, command):
     msg.config(text="")
     msg.place(x=20, y=280)
 
+# adds a new student after checking if the input is valid
 def add_student():
+    # the id must be new and only accept numbers that are 4 digits long
     if find(entries[0].get()) != None:
         msg.config(text="ID already exists", fg="red")
         return
@@ -153,6 +171,7 @@ def add_student():
         new_id = int(entries[0].get())
         name = entries[1].get()
         classwork = []
+        # new coursework marks must be typed with commas to split each number 
         for mark in entries[2].get().split(","):
             if int(mark) < 0 or int(mark) > 20:
                 msg.config(text="Each coursework mark must be 0 to 20", fg="red")
@@ -163,13 +182,16 @@ def add_student():
             msg.config(text="Exam must be 0 to 100", fg="red")
             return
     except ValueError:
+        # runs if anything else but a number is typed in by the user
         msg.config(text="Invalid input", fg="red")
         return
 
+    # records the new student added and saves it to the json file
     records.append({"id": new_id, "student": name, "classwork": classwork, "exam": exam})
     save()
     msg.config(text="Student added!", fg="green")
 
+# deletes the student with the id that was entered 
 def delete_student():
     student = find(entries[0].get())
     if student == None:
@@ -180,7 +202,7 @@ def delete_student():
     save()
     msg.config(text="Student deleted!", fg="green")
 
-
+# updates a student's details and if box is left empty, it still keeps the old data and doesn't change anything
 def update_student():
     student = find(entries[0].get())
     if student == None:
@@ -206,6 +228,7 @@ def update_student():
         msg.config(text="Invalid input", fg="red")
         return
 
+    # only changes if new data was typed in
     if entries[1].get() != "":
         student["student"] = entries[1].get()
     student["classwork"] = classwork
